@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="el"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.drand.sh https://api2.drand.sh https://drand.cloudflare.com; base-uri 'none'; form-action 'none'">
+<title>Runestone · Έλεγχος ζαριάς</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#e3ede8;background:radial-gradient(ellipse at top,#193a36,#091816 68%);font:16px/1.5 system-ui,sans-serif;min-height:100vh}
+main{width:min(660px,92%);margin:auto;padding:36px 0}
+header{display:flex;align-items:center;gap:14px;color:#edca89;font:600 16px Georgia;letter-spacing:4px}
+svg{width:44px}header span{margin-left:auto;font:12px monospace;letter-spacing:1px}
+h1{font:normal clamp(30px,5vw,41px) Georgia,serif;letter-spacing:-.7px;margin:26px 0 10px}
+p,small,summary{color:#b6cac3}p{margin:0 0 20px;font-size:15px}
+form,section{border:1px solid #36544e;background:#112722;padding:clamp(16px,4vw,25px);border-radius:16px;margin:16px 0}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:16px}label span{font-weight:400;color:#abc1b9}
+input,textarea{display:block;color:white;background:#091b18;width:100%;border:1px solid #45655d;border-radius:7px;font:15px/1.4 Consolas,monospace;padding:12px;margin-top:7px}
+textarea{resize:vertical;min-height:60px}input:focus,textarea:focus{outline:2px solid #ecc888}
+button{cursor:pointer;background:#efcd8d;color:#10241d;font:bold 15px system-ui;padding:13px;border:0;border-radius:7px;width:100%}
+button:disabled{opacity:.55}button:hover{filter:brightness(1.09)}
+#demo{background:none;color:#edca89;width:auto;font-size:14px;padding:8px 0}
+section{border-color:#86d3b1}section.bad{border-color:#fc9484}section.bad strong{color:#fc9484}
+strong{color:#86d3b1}output{display:block;font:44px Georgia;margin:10px 0}code{display:block;font:14px/1.6 monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+a{color:#efcd8d}summary{cursor:pointer;font-size:14px}small{display:block;margin:10px 0;overflow-wrap:anywhere}
+</style>
+<main>
+<header><svg viewBox="0 0 50 54" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M25 2 47 15 47 39 25 52 3 39 3 15Z M3 15 25 10 47 15 39 38 47 39 M3 15 11 38 3 39 M25 2V10L11 38H39L25 10 M11 38 25 52 39 38"/></svg>RUNESTONE<span>RS1 / D20</span></header>
+<h1>Έλεγχος ζαριάς</h1>
+<p>Στο πρώτο, μη επεξεργασμένο μήνυμα του παίκτη επίλεξε <b>Copy Message Link</b>. Βάλε την εντολή όπως γράφτηκε εκεί. Το μήνυμα του bot έχει διαφορετικό ID.</p>
+<form id="check" autocomplete="off">
+<label>Σύνδεσμος ή ID του μηνύματος του παίκτη<input id="origin" required placeholder="https://discord.com/channels/…" maxlength="300"></label>
+<label>Εντολή <span>· από τη λέξη fair και μετά</span><input id="command" required maxlength="160" placeholder="fair d20+5 adv" spellcheck="false"></label>
+<label>Απόδειξη του bot <span>· προαιρετική, για σύγκριση</span><textarea rows="2" id="receipt" placeholder="RS1|…" maxlength="1000" spellcheck="false"></textarea></label>
+<button id="go">Υπολογισμός και έλεγχος</button>
+</form>
+<section hidden id="result" aria-live="polite"><strong id="status"></strong><output id="total"></output><code id="details"></code><small id="meta"></small><code id="computed"></code><small id="digest"></small></section>
+<small>Ο έλεγχος γίνεται στη συσκευή σου. Μόνο ο αριθμός του γύρου αποστέλλεται σε τρία HTTPS endpoints του drand. Χρειάζονται δύο ίδιες απαντήσεις χωρίς διαφωνία. Η σελίδα δεν ελέγχει την υπογραφή BLS ή το ιστορικό του Discord.</small>
+<details><summary>Τι συγκρίνω αν το bot δεν απάντησε;</summary>
+<small>Άφησε την απόδειξη κενή. Κάθε παίκτης μπορεί να υπολογίσει όλα τα ζάρια ανεξάρτητα. Συγκρίνετε το σύνολο και τις επιμέρους τιμές με όσα εμφανίστηκαν στο Discord. Αν το μήνυμα διαγράφηκε, χρειάζεται να έχεις ήδη κρατήσει το ID και την εντολή.</small></details>
+<button id="demo" type="button">Δοκιμή χωρίς σύνδεση · γύρος 42</button>
+</main>
+<script id="algorithm">
+
+const chain = '52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971';
+const hosts = ['api.drand.sh','api2.drand.sh','drand.cloudflare.com'];
+const hash = async bytes => new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+const hex = b => [...b].map(x=>x.toString(16).padStart(2,'0')).join('');
+function requireThat(ok,msg='Έλεγξε την εντολή και τα όρια των ζαριών.') { if(!ok) throw Error(msg); }
+function parse(link,command) {
+  const match=link.trim().match(/^(?:https:\/\/(?:(?:ptb|canary)\.)?discord\.com\/channels\/\d+\/\d+\/)?([1-9]\d{17,19})(?:\?[^#]*)?$/);
+  requireThat(match && BigInt(match[1])<2n**64n,'Χρειάζεται το link ή το ID του αρχικού μηνύματος.');
+  const id=match[1], time=Number(BigInt(id)>>22n)+1420070400000;
+  requireThat(time>=1692803367000 && time<=Date.now()+10000,'Το ID έχει μη έγκυρη ημερομηνία.');
+  const round=1+Math.ceil((time+3000-1692803367000)/3000);
+  const due=1692803367000+(round-1)*3000;
+  let input=command.trim().replace(/^(?:<@!?\d+>|@\S+) +/,'');
+  requireThat(input.length<=120 && /^[a-zA-Z0-9+ -]+$/.test(input));
+  const words=input.toLowerCase().split(/ +/);
+  requireThat(words.shift()==='fair','Βάλε την εντολή από τη λέξη fair και μετά.');
+  const mode=['adv','dis'].includes(words.at(-1))?words.pop():'normal';
+  const expr=words.join(' ');
+  requireThat(expr.length<=100 && expr.length>0);
+  const terms=[];
+  let pos=0, count=0;
+  while(pos<expr.length) {
+    const m=/^([+-]?) *((\d*)d(\d+)(?:(kh|kl)(\d+))?|(\d+))/.exec(expr.slice(pos));
+    requireThat(m && (!pos||m[1]) && terms.length<12);
+    pos+=m[0].length;
+    while(expr[pos]===' ')pos++;
+    const sign=m[1]==='-'?-1:1;
+    if(m[7]!=null){
+      requireThat(+m[7]<=9999 && (mode==='normal'||terms.length));
+      terms.push({sign,mod:+m[7]});continue;
+    }
+    let n=Number(m[3]||1),s=Number(m[4]),k=Number(m[6]||n),low=m[5]==='kl';
+    requireThat(n>=1&&n<=100&&s>=2&&s<=1000&&k>=1&&k<=n);
+    if(mode!=='normal'){
+      if(!terms.length){ requireThat(n===1&&s===20&&sign===1&&!m[5]); n=2;low=mode==='dis'; }
+      else requireThat(s!==20);
+    }
+    terms.push({sign,n,s,k,low});count+=n;
+  }
+  requireThat(count>0 && count<=100);
+  return {id,round,due,mode,dice:expr.replaceAll(' ',''),terms};
+}
+async function recalculate(q,rand) {
+  requireThat(/^[a-f0-9]{64}$/.test(rand),'Μη έγκυρο beacon.');
+  const prefix=['RS1',q.id,q.round,q.dice,q.mode,rand].join('|')+'|';
+  let block=0, bytes=[], offset=0, total=0;
+  const faces=[], breakdown=[];
+  for(const t of q.terms) {
+    let sign=t.sign<0?'− ':breakdown.length?'+ ':'';
+    if(t.mod!=null){total+=t.sign*t.mod;breakdown.push(sign+t.mod);continue;}
+    const batch=[];
+    while(batch.length<t.n){
+      if(offset===bytes.length){bytes=await hash(new TextEncoder().encode(prefix+(block++)));offset=0;}
+      const x=bytes[offset++]*256+bytes[offset++];
+      if(x>=Math.floor(65536/t.s)*t.s)continue;
+      batch.push(x%t.s+1);
+    }
+    faces.push(...batch);
+    const kept=batch.toSorted((a,b)=>t.low?a-b:b-a).slice(0,t.k);
+    total+=t.sign*kept.reduce((a,b)=>a+b,0);
+    breakdown.push(sign+t.n+'d'+t.s+' ['+batch.join(', ')+']'+(t.n>t.k?' → '+kept.join(' + '):''));
+  }
+  return {total,details:breakdown.join(' '),receipt:['RS1',q.id,q.round,q.dice,q.mode,faces.join(','),total].join('|')};
+}
+function urls(round){return hosts.map(host=>'https://'+host+'/'+chain+'/public/'+round)}
+async function fromRelays(q) {
+  const results=await Promise.all(urls(q.round).map(async url=>{
+    let r;
+    try{r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(6000)});}
+    catch{return null}
+    if(!r.ok)return null;
+    const b=await r.json();
+    requireThat(b.round===q.round && /^[0-9a-f]{96}$/i.test(b.signature),'Λάθος γύρος ή μορφή υπογραφής.');
+    const digest=hex(await hash(Uint8Array.from(b.signature.match(/../g),v=>parseInt(v,16))));
+    requireThat(b.randomness===digest,'Ασυμφωνία SHA-256. Ο έλεγχος σταμάτησε.');
+    return digest;
+  }));
+  const good=results.filter(Boolean);
+  requireThat(good.length>=2,'Δεν απάντησαν δύο πηγές. Δοκίμασε αργότερα με το ίδιο μήνυμα.');
+  requireThat(new Set(good).size===1,'Οι πηγές διαφωνούν. Μην αποδεχτείς τη ζαριά.');
+  return {rand:good[0],count:good.length};
+}
+function compare(receipt,r){
+  const entered=receipt.trim().replace(/^`|`$/g,'');
+  return !entered?'none':entered===r.receipt?'match':'mismatch';
+}
+</script>
+<script>
+const $=id=>document.getElementById(id);
+let epoch=0;
+function clearView(){
+  ++epoch;$('result').hidden=true;$('go').disabled=false;
+  for(const key of ['total','details','meta','computed','digest'])$(key).textContent='';
+}
+$('check').oninput=clearView;
+async function run(demo){
+  clearView();const stamp=epoch;
+  $('go').disabled=true;$('result').hidden=false;$('result').className='';
+  $('status').textContent='Αναμονή για τον γύρο του Quicknet…';
+  try{
+    const q=parse($('origin').value,$('command').value);
+    const proof=$('receipt').value;
+    if(!demo&&q.due+600>Date.now())await new Promise(ok=>setTimeout(ok,q.due+600-Date.now()));
+    if(stamp!==epoch)return;
+    const source=demo?{rand:'8ada64bae5c6c0f5540a6a13af56e663240edfbd2c76ac6a8f27671eb7259ce3'}:await fromRelays(q);
+    const r=await recalculate(q,source.rand);
+    if(stamp!==epoch)return;
+    const state=compare(proof,r);
+    const mismatch=state==='mismatch';
+    $('result').className=mismatch?'bad':'';
+    $('status').textContent=demo?'Επίδειξη · σταθερό παράδειγμα εκτός σύνδεσης':mismatch?'Η απόδειξη διαφέρει. Αναμενόμενο αποτέλεσμα':state==='match'?'Η απόδειξη συμφωνεί με τον υπολογισμό':'Ανεξάρτητος υπολογισμός χωρίς απόδειξη';
+    $('total').textContent=r.total;
+    $('details').textContent=r.details;
+    $('meta').textContent='Quicknet #'+q.round+' · '+q.mode+(demo?'':' · '+source.count+' πηγές');
+    $('computed').textContent=r.receipt;
+    $('digest').textContent='SHA-256 · '+source.rand;
+  }catch(e){if(stamp===epoch){$('result').className='bad';$('status').textContent=e.message;}}
+  finally{if(stamp===epoch)$('go').disabled=false;}
+}
+$('check').onsubmit=e=>{e.preventDefault();run(false)};
+$('demo').onclick=()=>{$('origin').value='1143925473542144000';$('command').value='fair d20+5+d4 adv';$('receipt').value='RS1|1143925473542144000|42|d20+5+d4|adv|11,5,2|18';run(true)};
+</script></html>
