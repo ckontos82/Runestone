@@ -11,5 +11,14 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Runestone.Tests" />
+    <None Update="appsettings.json"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
+    <None Update="appsettings.example.json" Condition="!Exists('appsettings.json')"
+          TargetPath="appsettings.json"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
   </ItemGroup>
 </Project>

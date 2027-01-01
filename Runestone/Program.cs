@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using Runestone;
 
 Console.OutputEncoding = Encoding.UTF8;
@@ -32,22 +33,13 @@ if (args.Length != 0 && args is not ["--hybrid"])
 using var stop = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; stop.Cancel(); };
 Task background = Task.CompletedTask;
-bool interactive = false;
+bool interactive = !Console.IsInputRedirected;
 try
 {
     Console.WriteLine("Runestone  |  D&D dice for Discord");
-    string guild = Environment.GetEnvironmentVariable("DISCORD_GUILD_ID")?.Trim() ?? "";
-    if (guild.Length == 0 && !Console.IsInputRedirected)
-    {
-        interactive = true;
-        Console.Write("Discord server ID: ");
-        guild = Console.ReadLine()?.Trim() ?? "";
-    }
-    if (!ulong.TryParse(guild, out var number) || number == 0 || number.ToString() != guild)
-        throw new InvalidOperationException("Set DISCORD_GUILD_ID to your numeric server ID.");
-    string token = Secret("DISCORD_BOT_TOKEN");
-    NoisePool? pool = args.Length == 1 ? new NoisePool() : null;
-    string key = pool != null ? Secret("RANDOM_ORG_API_KEY") : "";
+    bool hybrid = args is ["--hybrid"];
+    var settings = await AppSettings.LoadAsync(AppContext.BaseDirectory, hybrid, stop.Token);
+    NoisePool? pool = hybrid ? new NoisePool() : null;
     using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
     {
         BaseAddress = new Uri("https://discord.com/api/v10/"), Timeout = TimeSpan.FromSeconds(15)
@@ -55,10 +47,10 @@ try
     client.DefaultRequestHeaders.UserAgent.ParseAdd("DiscordBot (https://discord.com/developers/docs, 1.0) Runestone/1.0");
     using var publicHttp = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
         { MaxResponseContentBufferSize = 16384 };
-    var api = new DiscordApi(client, token, guild, new Roller(new SecureDice(pool).Roll), new Quicknet(publicHttp));
+    var api = new DiscordApi(client, settings.BotToken, settings.ServerId, new Roller(new SecureDice(pool).Roll), new Quicknet(publicHttp));
     string endpoint = await api.StartAsync(stop.Token);
-    if (pool != null) background = pool.PumpAsync(key, stop.Token);
-    await new Gateway(token, endpoint, api).RunAsync(stop.Token);
+    if (pool != null) background = pool.PumpAsync(settings.RandomOrgApiKey, stop.Token);
+    await new Gateway(settings.BotToken, endpoint, api).RunAsync(stop.Token);
     return 0;
 }
 catch (OperationCanceledException) when (stop.IsCancellationRequested) { return 0; }
@@ -71,6 +63,7 @@ catch (Exception ex)
             => "Check server ID and installation (bot + applications.commands).",
         HttpRequestException e => $"Discord HTTP error {(int?)e.StatusCode}. Check network or retry later.",
         InvalidOperationException e => e.Message,
+        JsonException => "Invalid JSON format in appsettings.json.",
         _ => $"Startup error ({ex.GetType().Name}). Check the configuration and network."
     });
     if (interactive) { Console.WriteLine("Press Enter to exit."); Console.ReadLine(); }
@@ -80,25 +73,4 @@ finally
 {
     stop.Cancel();
     try { await background; } catch (OperationCanceledException) { }
-}
-
-string Secret(string name)
-{
-    var value = Environment.GetEnvironmentVariable(name)?.Trim();
-    if (!string.IsNullOrEmpty(value)) return value;
-    if (Console.IsInputRedirected) throw new InvalidOperationException($"Missing {name}.");
-    interactive = true;
-    Console.Write($"{name} (hidden, paste then Enter): ");
-    var input = new StringBuilder();
-    while (true)
-    {
-        var key = Console.ReadKey(true);
-        if (key.Key == ConsoleKey.Enter) break;
-        if (key.Key == ConsoleKey.Escape) throw new InvalidOperationException("Cancelled.");
-        if (key.Key == ConsoleKey.Backspace && input.Length > 0) input.Length--;
-        else if (!char.IsControl(key.KeyChar)) input.Append(key.KeyChar);
-    }
-    Console.WriteLine();
-    value = input.ToString().Trim();
-    return value.Length > 0 ? value : throw new InvalidOperationException($"Missing {name}.");
 }

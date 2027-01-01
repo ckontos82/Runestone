@@ -1,12 +1,99 @@
 # Runestone 🎲
 
-**Έκδοση Fair** · Για δημόσια επαληθεύσιμες ζαριές διάβασε πρώτα το [FAIR.md](FAIR.md). Μετά τη σύνδεση του bot στείλε κανονικό μήνυμα με πραγματικό mention, π.χ. `@Runestone fair d20+5 adv`. Κάθε παίκτης μπορεί να ανοίξει το [FairCheck.html](FairCheck.html) τοπικά, χωρίς να τρέξει το bot. Το `/roll` παραμένει για τοπικές ζαριές. Οι παρακάτω οδηγίες για την τυχαιότητα και το RANDOM.ORG αφορούν μόνο το `/roll`.
+Το Runestone είναι ένα bot για ζαριές D&D σε έναν Discord server, γραμμένο σε C# με .NET 10. Με το `/roll` παίρνεις αμέσως αποτέλεσμα. Με το `fair` κάθε παίκτης μπορεί να υπολογίσει ξανά την ίδια ζαριά από το αρχικό μήνυμα.
 
-Bot για ένα Discord server, σε C# και .NET 10. Λειτουργεί μέσω Discord Gateway με εξερχόμενη σύνδεση WebSocket. Το εκτελέσιμο για Windows x64 χρειάζεται το [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). Αν αναπτύσσεις ήδη σε .NET 10 στο ίδιο PC, είσαι έτοιμος.
+| Θέλω να… | Τι γράφω στο Discord |
+| --- | --- |
+| Κάνω ένα ability check με +5 | `/roll dice:d20+5` |
+| Ρίξω με advantage και ένα επιπλέον d4 | `/roll dice:d20+5+d4 mode:Advantage` |
+| Δω μόνο εγώ το αποτέλεσμα | `/roll dice:d20+3 secret:True` |
+| Δώσω σε όλους τη δυνατότητα να ελέγξουν τη ζαριά | `@Runestone fair d20+5 adv` |
 
-## Δοκιμή σε PowerShell χωρίς Discord
+Για το `fair`, επίλεξε το bot από τη λίστα των mentions στο Discord. Αν το δικό σου bot έχει άλλο όνομα, χρησιμοποίησε εκείνο.
 
-Αποσυμπίεσε το ZIP, άνοιξε PowerShell στον φάκελο με το εκτελέσιμο και τρέξε όποιο παράδειγμα θέλεις.
+## Γρήγορη εκκίνηση σε Windows x64
+
+Η έκδοση **self-contained** περιλαμβάνει το .NET Runtime. Αποσυμπίεσε το ZIP και κράτησε τα `Runestone.exe` και `appsettings.json` στον ίδιο φάκελο. Αν στήνεις το bot για πρώτη φορά, ακολούθησε πρώτα τα [βήματα σύνδεσης στο Discord](#discord-setup).
+
+1. Άνοιξε το `appsettings.json` σε έναν επεξεργαστή κειμένου και συμπλήρωσε τα δύο πρώτα πεδία. Κράτησε τα εισαγωγικά γύρω από το ID.
+2. Αποθήκευσε το αρχείο και κάνε διπλό κλικ στο `Runestone.exe`.
+3. Όταν εμφανιστεί η ένδειξη **Online**, δοκίμασε `/roll dice:d20+5` σε κανάλι του server. Άφησε το παράθυρο ανοιχτό όσο παίζετε. Με `Ctrl+C` σταματάς το bot.
+
+```json
+{
+  "ServerId": "1234567890123456789",
+  "BotToken": "YOUR_DISCORD_BOT_TOKEN",
+  "RandomOrgApiKey": ""
+}
+```
+
+| Πεδίο | Τιμή | Πότε χρειάζεται |
+| --- | --- | --- |
+| `ServerId` | Το **Copy Server ID** του server όπου εγκατέστησες το bot | Για σύνδεση στο Discord |
+| `BotToken` | Το token από την καρτέλα **Bot** του Discord Developer Portal | Για σύνδεση στο Discord |
+| `RandomOrgApiKey` | Το [API key του RANDOM.ORG](https://api.random.org/) | Μόνο με `--hybrid` |
+
+Το Runestone διαβάζει το αρχείο δίπλα στο εκτελέσιμο κατά την εκκίνηση, ακόμη και αν το ανοίξεις από συντόμευση ή άλλο φάκελο. Μετά από αλλαγές κάνε επανεκκίνηση. Αν αναβαθμίζεις από προηγούμενη έκδοση, μετέφερε τις τιμές από τις μεταβλητές περιβάλλοντος στο JSON. Η νέα έκδοση δεν ζητά στοιχεία από την κονσόλα.
+
+> [!WARNING]
+> Το `appsettings.json` περιέχει τα κλειδιά σε απλό κείμενο. Το Git το αγνοεί, αλλά το build και το publish το αντιγράφουν στον φάκελο εξόδου. Πριν μοιραστείς ZIP, βάλε στο αντίγραφο που θα στείλεις το [κενό πρότυπο](Runestone/appsettings.example.json) με όνομα `appsettings.json`. Κράτησε το προσωπικό σου αρχείο στο μηχάνημα που τρέχει το bot.
+
+<a id="discord-setup"></a>
+
+## Πρώτη σύνδεση στο Discord
+
+1. Στο [Discord Developer Portal](https://discord.com/developers/applications) επίλεξε **New Application** ή άνοιξε την υπάρχουσα εφαρμογή του bot. Θα χρειαστείς το token από την καρτέλα **Bot**. Αν έχεις ήδη έγκυρο token, μπορείς να το χρησιμοποιήσεις ξανά.
+2. Άφησε κενό το **Interactions Endpoint URL**. Το Runestone συνδέεται στο Discord Gateway μέσω WebSocket. Τα privileged intents μπορούν να παραμείνουν απενεργοποιημένα.
+3. Στο **Installation** ενεργοποίησε **Guild Install** και **Discord Provided Link**. Στα **Default Install Settings → Guild Install** επίλεξε τα scopes `bot` και `applications.commands`.
+4. Δώσε στο bot **View Channel**, **Send Messages** και **Embed Links** στο κανάλι του παιχνιδιού. Για threads πρόσθεσε **Send Messages in Threads**. Οι παίκτες χρειάζονται **Use Application Commands** για το `/roll`.
+5. Αποθήκευσε τις ρυθμίσεις και άνοιξε το **Install Link** για να προσθέσεις το bot στον server. Στο Discord ενεργοποίησε **User Settings → Advanced → Developer Mode**. Κάνε δεξί κλικ στο εικονίδιο του server και επίλεξε **Copy Server ID**.
+
+Τρέξε ένα instance ανά token. Κατά τη σύνδεση το bot καταχωρίζει ή ενημερώνει το `/roll` στον server που όρισες στο `ServerId`.
+
+## Ζαριές με /roll
+
+Συμπλήρωσε το πεδίο `dice` και, αν θέλεις, διάλεξε `mode`, πρόσθεσε περιγραφή με `label` ή χρησιμοποίησε το `secret`. Χωρίς το `secret` η ζαριά εμφανίζεται στο κανάλι.
+
+| Παράδειγμα | Αποτέλεσμα |
+| --- | --- |
+| `/roll dice:d20+5 label:Ray of Frost` | Ρίψη επίθεσης με bonus +5 |
+| `/roll dice:1d8 label:Cold damage` | Ζημιά αν πετύχει η επίθεση |
+| `/roll dice:d20-1 mode:Disadvantage` | Κρατά το μικρότερο από δύο d20 και αφαιρεί 1 |
+| `/roll dice:4d6kh3` | Κρατά τα τρία μεγαλύτερα d6 και τα αθροίζει |
+| `/roll dice:2d20kl1+4` | Κρατά το μικρότερο d20 και προσθέτει 4 |
+| `/roll dice:8d6` | Δείχνει τις οκτώ τιμές και το άθροισμα |
+
+Το `kh` σημαίνει *keep highest* και το `kl` *keep lowest*. Τα ζάρια που απορρίπτονται εμφανίζονται διαγραμμένα. Η ένδειξη **Natural 1** ή **Natural 20** αφορά την τιμή του d20 που κρατήθηκε στην πρώτη ομάδα, πριν από τα bonus.
+
+Για advantage ή disadvantage ξεκίνα με ένα `d20` χωρίς `kh` ή `kl` και μην προσθέσεις άλλο d20. Στο `d20+5+d4` με advantage το bot ρίχνει δύο d20, κρατά το μεγαλύτερο και προσθέτει μία φορά το 5 και μία φορά το d4.
+
+Κάθε έκφραση δέχεται έως 100 χαρακτήρες, 12 όρους και 100 ζάρια συνολικά, μαζί με το επιπλέον d20 του advantage ή disadvantage. Κάθε ζάρι έχει 2 έως 1.000 έδρες και κάθε σταθερά φτάνει έως το 9.999.
+
+## Δημόσιος έλεγχος με fair
+
+1. Συμφωνήστε ποια ρίψη μετράει. Στείλε στο κανάλι ένα μήνυμα όπως `@Runestone fair d20+5 adv` και άφησέ το χωρίς επεξεργασία.
+2. Το ID αυτού του μηνύματος καθορίζει έναν μελλοντικό γύρο του drand Quicknet. Λίγα δευτερόλεπτα αργότερα το bot δημοσιεύει το αποτέλεσμα, τον γύρο και τη γραμμή `RS1`.
+3. Για να το ελέγξεις, κατέβασε το [FairCheck.html](FairCheck.html) και άνοιξέ το τοπικά σε browser με πρόσβαση στο διαδίκτυο. Επίλεξε **Copy Message Link** στο **αρχικό μήνυμα του παίκτη** και επικόλλησε τον σύνδεσμο και την εντολή από τη λέξη `fair` και μετά. Προαιρετικά πρόσθεσε το `RS1` από την απάντηση του bot.
+
+Αν οι πηγές δεν απαντήσουν, ξαναδοκίμασε τον έλεγχο με το **ίδιο μήνυμα**. Νέο μήνυμα σημαίνει νέο ID και νέα ζαριά. Οι ρίψεις `fair` είναι δημόσιες και λειτουργούν χωρίς κλειδί RANDOM.ORG. Δες το [FAIR.md](FAIR.md) για τον κανόνα RS1, τα όρια του ελέγχου και την προαιρετική επαλήθευση BLS.
+
+## Πηγές τυχαιότητας του /roll
+
+Στην κανονική λειτουργία το bot χρησιμοποιεί τη γεννήτρια του λειτουργικού μέσω της [`RandomNumberGenerator.GetInt32(1, sides + 1)`](https://learn.microsoft.com/dotnet/api/system.security.cryptography.randomnumbergenerator.getint32). Η μέθοδος απορρίπτει τις πλεονάζουσες τιμές ώστε κάθε έδρα να έχει την ίδια πιθανότητα.
+
+Για να προσθέσεις ατμοσφαιρικό θόρυβο από το RANDOM.ORG, συμπλήρωσε το `RandomOrgApiKey`, έλεγξε το διαθέσιμο quota και ξεκίνησε το bot από PowerShell με την εντολή
+
+```powershell
+.\Runestone.exe --hybrid
+```
+
+Όταν εμφανιστεί **RANDOM.ORG batch ready**, το bot έχει λάβει 4.096 bits. Συνδυάζει κάθε δείγμα των 16 bits με 16 νέα bits από το λειτουργικό μέσω XOR και απορρίπτει τις τιμές που δεν μοιράζονται ισόποσα στις έδρες. Για d20 κρατά τις τιμές 0–65.519 και απορρίπτει τις 65.520–65.535. Έτσι κάθε έδρα αντιστοιχεί σε 3.276 αποδεκτές τιμές.
+
+Αν εξαντληθούν τα δείγματα ή η υπηρεσία δεν απαντά, το bot συνεχίζει με την τοπική γεννήτρια. Η ένδειξη κάτω από κάθε αποτέλεσμα δείχνει πόσα ζάρια χρησιμοποίησαν και τη δεύτερη πηγή. Και στις δύο λειτουργίες του `/roll` οι παίκτες εμπιστεύονται τον υπολογιστή που εκτελεί το bot. Για ανεξάρτητο έλεγχο χρησιμοποιήστε `fair`.
+
+## Δοκιμή χωρίς Discord
+
+Οι παρακάτω εντολές λειτουργούν offline, χωρίς `appsettings.json` ή κλειδιά. Η τελευταία μετρά πόσες φορές εμφανίστηκε κάθε έδρα σε ένα εκατομμύριο ρίψεις d20.
 
 ```powershell
 .\Runestone.exe --local "d20 + 5 + d4" adv
@@ -14,63 +101,42 @@ Bot για ένα Discord server, σε C# και .NET 10. Λειτουργεί �
 .\Runestone.exe --sample 1000000
 ```
 
-Οι δύο πρώτες εντολές ρίχνουν ζάρια. Η τρίτη μετρά τις εμφανίσεις κάθε έδρας σε ένα εκατομμύριο d20. Όλες δουλεύουν offline με την κρυπτογραφική γεννήτρια του λειτουργικού. Το δείγμα αλλάζει σε κάθε εκτέλεση.
+## Ανάπτυξη και δημοσίευση
 
-## Σύνδεση με το Discord
-
-1. Στο [Discord Developer Portal](https://discord.com/developers/applications) επίλεξε **New Application**. Χρησιμοποίησε ξεχωριστή εφαρμογή για το bot. Άφησε κενό το **Interactions Endpoint URL** και απενεργοποιημένα τα privileged intents.
-2. Στο **Installation** ενεργοποίησε **Guild Install** και **Discord Provided Link**. Στα **Default Install Settings → Guild Install** διάλεξε τα scopes `bot` και `applications.commands`. Επίλεξε **View Channels**, **Send Messages** και **Embed Links** για τα κανάλια του παιχνιδιού. Δεν χρειάζεται Administrator. Αποθήκευσε και άνοιξε το Install Link για να προσθέσεις το bot στον server.
-3. Στο Discord ενεργοποίησε **User Settings → Advanced → Developer Mode**. Κάνε δεξί κλικ στο εικονίδιο του server και επίλεξε **Copy Server ID**.
-4. Άνοιξε το εκτελέσιμο και επικόλλησε το Server ID. Στη σελίδα **Bot** της νέας εφαρμογής πάρε το bot token από το **Reset Token**. Κάθε reset ακυρώνει το προηγούμενο token. Επικόλλησε το νέο token μόνο στην κρυφή προτροπή του προγράμματος και πάτησε Enter. Δεν θα εμφανιστούν χαρακτήρες. Μην το στείλεις σε chat.
-5. Όταν εμφανιστεί **Online**, γράψε `/roll` στο Discord, επίλεξε το πεδίο `dice` και δώσε `d20+5`. Οι παίκτες χρειάζονται το δικαίωμα **Use Application Commands**. Το bot καταχωρίζει ή ενημερώνει μόνο την εντολή `/roll` της συγκεκριμένης εφαρμογής στον συγκεκριμένο server.
-6. Άφησε το πρόγραμμα ανοιχτό όσο παίζετε. Το **Ctrl+C** το σταματά. Για συνεχή διαθεσιμότητα χρειάζεται υπολογιστή που παραμένει online. Τρέξε ένα instance ανά token.
-
-## Στο τραπέζι
-
-| Παράδειγμα | Τι κάνει |
-| --- | --- |
-| `/roll dice:d20+5 label:Ray of Frost` | Attack roll με ενδεικτικό bonus +5 |
-| `/roll dice:1d8 label:Cold damage` | Ζημιά, αν πετύχει η επίθεση |
-| `/roll dice:d20+5+d4 mode:Advantage` | Κρατά το μεγαλύτερο d20, προσθέτει μία φορά το 5 και μία το d4 |
-| `/roll dice:d20-1 mode:Disadvantage` | Κρατά το μικρότερο d20 και αφαιρεί 1 |
-| `/roll dice:4d6kh3` | Κρατά τα τρία μεγαλύτερα d6 |
-| `/roll dice:2d20kl1+4` | Κρατά το μικρότερο d20 και προσθέτει 4 |
-| `/roll dice:8d6` | Αθροίζει οκτώ d6 και δείχνει όλα τα αποτελέσματα |
-| `/roll dice:d20+3 secret:True` | Το αποτέλεσμα εμφανίζεται μόνο στον παίκτη που έδωσε την εντολή |
-
-Στο Discord, το mode και το secret επιλέγονται από τις επιλογές της εντολής. Για κανονική ζαριά παράλειψε το mode. Τα απορριφθέντα ζάρια εμφανίζονται διαγραμμένα. Η ένδειξη Natural 1 ή Natural 20 αφορά το d20 που κρατήθηκε στην πρώτη ομάδα, πριν από τα bonus. Ο DM κρίνει την επιτυχία.
-
-Όρια ανά εντολή · 1 έως 100 ζάρια συνολικά, 2 έως 1.000 έδρες, έως 12 όροι, έως 100 χαρακτήρες, σταθερές έως 9.999. Το επιπλέον d20 του advantage προσμετράται. Για advantage ή disadvantage ξεκίνα με ένα d20 χωρίς kh/kl και μην προσθέσεις άλλο d20.
-
-## Πηγές τυχαιότητας
-
-**Κανονική λειτουργία** · Κάθε ζάρι χρησιμοποιεί `RandomNumberGenerator.GetInt32(1, sides + 1)`. Η .NET απορρίπτει τις πλεονάζουσες τιμές για να αποφύγει το modulo bias. Δεν χρειάζεται εξωτερική υπηρεσία τυχαιότητας ή χειροκίνητο seed.
-
-**Υβριδική λειτουργία** · Για να συνδυάσεις και ατμοσφαιρικό θόρυβο, απόκτησε [API key στο RANDOM.ORG](https://api.random.org/) και ξεκίνησε με την παρακάτω εντολή. Έλεγξε το quota και τους όρους του λογαριασμού σου πριν τη χρήση.
-
-```powershell
-.\Runestone.exe --hybrid
-```
-
-Θα ζητήσει και το δεύτερο κλειδί σε κρυφή προτροπή. Περίμενε την ένδειξη **RANDOM.ORG batch ready**. Το bot αντλεί παρτίδες των 4.096 bits στο παρασκήνιο και χρησιμοποιεί κάθε δείγμα των 16 bits μία φορά. Το αίτημα περιέχει το API key της υπηρεσίας, το μέγεθος και τις παραμέτρους της παρτίδας. Δεν περιλαμβάνει στοιχεία των παικτών, εντολές ή Discord token.
-
-Για κάθε υποψήφια τιμή συνδυάζει το δείγμα με 16 νέα bits από τη γεννήτρια του λειτουργικού μέσω XOR. Έπειτα απορρίπτει το τμήμα του εύρους που δεν μοιράζεται ισόποσα. Για d20 κρατά τις τιμές 0–65.519 και απορρίπτει τις 65.520–65.535. Έτσι αντιστοιχούν ακριβώς 3.276 αποδεκτές τιμές σε κάθε έδρα. Στην απόρριψη γίνεται νέα δειγματοληψία.
-
-Αν η μνήμη δειγμάτων αδειάσει ή η υπηρεσία δεν απαντά, το bot συνεχίζει με την τοπική κρυπτογραφική γεννήτρια. Η ένδειξη κάτω από κάθε αποτέλεσμα δείχνει την πηγή. Σε μερική κάλυψη αναφέρει πόσα από τα ζάρια χρησιμοποίησαν και τη δεύτερη πηγή. Αποτυχία της τοπικής γεννήτριας ακυρώνει τη ζαριά. Η λειτουργία αυτή προϋποθέτει εμπιστοσύνη στον υπολογιστή και τον διαχειριστή του bot. Δεν παρέχει δημόσια επαληθεύσιμη απόδειξη της ρίψης.
-
-## Για ανάπτυξη
-
-Άνοιξε το `Runestone.slnx` σε Visual Studio με .NET 10 SDK ή τρέξε από τον φάκελο της λύσης τις παρακάτω εντολές. Το bot χρησιμοποιεί μόνο βιβλιοθήκες της .NET. Τα tests χρειάζονται τα πακέτα xUnit από το NuGet.
+Για build από τον πηγαίο κώδικα χρειάζεσαι το [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Άνοιξε το [Runestone.slnx](Runestone.slnx) στο Visual Studio ή τρέξε τις παρακάτω εντολές από τη ρίζα του repository.
 
 ```powershell
 dotnet test Runestone.slnx -c Release
 dotnet run --project Runestone -- --local "d20+4" dis
-dotnet run --project Runestone
-dotnet publish Runestone -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
 ```
 
-Για εκτέλεση χωρίς πληκτρολόγηση ρύθμισε στο περιβάλλον της διεργασίας τα `DISCORD_GUILD_ID` και `DISCORD_BOT_TOKEN` μέσω του διαχειριστή μυστικών του host. Το `RANDOM_ORG_API_KEY` διαβάζεται μόνο με `--hybrid`. Το πρόγραμμα δεν αποθηκεύει τα κλειδιά σε αρχείο.
+Για σύνδεση στο Discord από τον πηγαίο κώδικα, δημιούργησε το τοπικό αρχείο ρυθμίσεων μόνο αν λείπει.
 
-Τα tests προσομοιώνουν το Discord Gateway, το REST API και το RANDOM.ORG. Για live έλεγχο στον server, δοκίμασε μία δημόσια ρίψη και μία με secret. Αν δεν εμφανίζεται η εντολή, έλεγξε ότι αντέγραψες το ID του server, ότι έχει ολοκληρωθεί το Guild Install και ότι η κονσόλα γράφει Online.
+```powershell
+if (-not (Test-Path .\Runestone\appsettings.json)) {
+    Copy-Item .\Runestone\appsettings.example.json .\Runestone\appsettings.json
+}
+```
 
-[.NET GetInt32](https://learn.microsoft.com/dotnet/api/system.security.cryptography.randomnumbergenerator.getint32) · [Discord Gateway](https://docs.discord.com/developers/events/gateway) · [Discord setup](https://docs.discord.com/developers/quick-start/getting-started) · [RANDOM.ORG API](https://api.random.org/json-rpc/4/basic)
+Συμπλήρωσε το `Runestone/appsettings.json` και εκτέλεσε `dotnet run --project Runestone`. Το αρχείο που μπαίνει στο Git είναι το `Runestone/appsettings.example.json` με κενές τιμές.
+
+### Self-contained publish για Windows x64
+
+Χρησιμοποίησε το [FolderProfile](Runestone/Properties/PublishProfiles/FolderProfile.pubxml) του Visual Studio ή εκτέλεσε την παρακάτω εντολή από τη ρίζα του repository.
+
+```powershell
+dotnet publish Runestone -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o .\publish
+```
+
+Στον φάκελο `publish` θα βρεις το `Runestone.exe` και το εξωτερικό `appsettings.json`. Αν λείπει το τοπικό αρχείο από το project, το build και το publish χρησιμοποιούν το κενό πρότυπο. Για αναβάθμιση υπάρχουσας εγκατάστασης, σταμάτησε το bot, αντικατάστησε μόνο το εκτελέσιμο και κράτησε το συμπληρωμένο JSON.
+
+## Αν κάτι δεν λειτουργεί
+
+| Ένδειξη | Τι να ελέγξεις |
+| --- | --- |
+| `Configuration file not found` | Το αρχείο πρέπει να λέγεται `appsettings.json` και να βρίσκεται δίπλα στο εκτελέσιμο που άνοιξες. Έλεγξε μήπως τα Windows πρόσθεσαν κατάληξη `.txt`. |
+| `Invalid JSON format` | Έλεγξε τα διπλά εισαγωγικά και τα κόμματα. Γράψε το `ServerId` ως συμβολοσειρά. |
+| `Invalid ServerId` | Χρησιμοποίησε το ID του server, με ψηφία μόνο, χωρίς κενά ή αρχικά μηδενικά. |
+| `Missing BotToken` ή `Check your Discord bot token` | Βεβαιώσου ότι έχεις βάλει το ενεργό bot token στο αρχείο της εγκατάστασης που τρέχεις. |
+| Το bot είναι online αλλά λείπει το `/roll` | Έλεγξε το `ServerId`, το Guild Install, το scope `applications.commands` και το δικαίωμα **Use Application Commands**. |
+| `RandomOrgApiKey is required for hybrid mode` | Συμπλήρωσε το κλειδί ή ξεκίνησε το πρόγραμμα χωρίς `--hybrid`. |

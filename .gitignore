@@ -4,5 +4,6 @@ obj/
 publish/
 *.user
 .env
+appsettings.json
 *.exe
 node_modules/
